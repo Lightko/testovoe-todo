@@ -1,0 +1,68 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { getProgress, isDueDate, localDate, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
+import { loadTasks } from '../src/storage.ts'
+
+const input = { title: 'Новая задача', priority: 'normal', dueDate: '' }
+const tasks = [
+  { ...input, id: '1', title: 'Купить молоко', completed: false, createdAt: 10 },
+  { ...input, id: '2', title: 'Собрать план', priority: 'high', completed: true, dueDate: '2027-01-16', createdAt: 20 },
+  { ...input, id: '3', title: 'Купить кофе', priority: 'low', completed: false, dueDate: '2027-01-07', createdAt: 30 },
+]
+const ids = (values) => values.map((task) => task.id)
+
+test('название очищается от внешних пробелов, пустые и длинные значения отклоняются', () => {
+  assert.equal(validateTask({ ...input, title: '  План  ' }).title, 'План')
+  assert.ok(validateTask({ ...input, title: '  ' }).errors.title)
+  assert.ok(validateTask({ ...input, title: 'А'.repeat(TITLE_LIMIT + 1) }).errors.title)
+  assert.deepEqual(validateTask({ ...input, title: 'А'.repeat(TITLE_LIMIT) }).errors, {})
+})
+
+test('дата проверяется по календарю и форматируется в локальном часовом поясе', () => {
+  assert.equal(isDueDate('2024-02-29'), true)
+  assert.equal(isDueDate('2025-02-29'), false)
+  assert.equal(isDueDate('2027-04-31'), false)
+  assert.equal(isDueDate('0000-12-31'), false)
+  assert.equal(localDate(new Date(2027, 0, 3, 23)), '2027-01-03')
+  assert.ok(validateTask({ ...input, dueDate: '2027-00-01' }).errors.dueDate)
+})
+
+test('фильтр и поиск работают совместно и без учёта регистра', () => {
+  assert.deepEqual(ids(selectTasks(tasks, ' КУПИТЬ ', 'active', 'newest')), ['3', '1'])
+  assert.deepEqual(ids(selectTasks(tasks, 'КУПИТЬ', 'completed', 'newest')), [])
+  assert.deepEqual(ids(selectTasks(tasks, '', 'completed', 'oldest')), ['2'])
+})
+
+test('все сортировки сохраняют исходный список, задачи без срока идут в конце', () => {
+  assert.deepEqual(ids(selectTasks(tasks, '', 'all', 'oldest')), ['1', '2', '3'])
+  assert.deepEqual(ids(selectTasks(tasks, '', 'all', 'newest')), ['3', '2', '1'])
+  assert.deepEqual(ids(selectTasks(tasks, '', 'all', 'priority')), ['2', '1', '3'])
+  assert.deepEqual(ids(selectTasks(tasks, '', 'all', 'due')), ['3', '2', '1'])
+  assert.deepEqual(ids(tasks), ['1', '2', '3'])
+})
+
+test('прогресс вычисляется по всем задачам и обрабатывает пустой список', () => {
+  assert.deepEqual(getProgress(tasks), { total: 3, completed: 1, active: 2, percent: 33 })
+  assert.deepEqual(getProgress([]), { total: 0, completed: 0, active: 0, percent: 0 })
+})
+
+test('отмена восстанавливает удалённые задачи без перезаписи текущих', () => {
+  const edited = { ...tasks[2], title: 'Купить чай' }
+  const restored = restoreTasks([edited], tasks)
+  assert.deepEqual(ids(restored), ['3', '1', '2'])
+  assert.equal(restored[0].title, 'Купить чай')
+})
+
+test('хранилище отличает первый запуск, пустой список и повреждённые записи', () => {
+  const read = (value) => loadTasks(() => ({ getItem: () => value, setItem() {} }))
+  assert.equal(read(null).tasks.length, 4)
+  assert.deepEqual(read('[]'), { tasks: [], damaged: false, unreadable: false })
+  assert.deepEqual(read('{'), { tasks: [], damaged: true, unreadable: false })
+  const mixed = read(JSON.stringify([tasks[0], tasks[0], { ...tasks[1], priority: 'unknown' }]))
+  assert.deepEqual(mixed, { tasks: [tasks[0]], damaged: true, unreadable: false })
+})
+
+test('ошибка доступа к LocalStorage представлена как состояние интерфейса', () => {
+  const result = loadTasks(() => { throw new Error('Storage unavailable') })
+  assert.deepEqual(result, { tasks: [], damaged: false, unreadable: true })
+})

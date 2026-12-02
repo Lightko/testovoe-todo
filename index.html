@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Личный список задач с приоритетами, сроками и отслеживанием прогресса." />
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <title>Список дел — Мои задачи</title>
+    <script>
+      let theme
+      try { theme = localStorage.getItem('spisok-del.theme') } catch {}
+      document.documentElement.dataset.theme = theme === 'light' || theme === 'dark'
+        ? theme
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
