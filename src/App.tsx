@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, CalendarDays, ChevronDown, CircleAlert, ListChecks, ListTodo, Moon, Plus, Search, Sun, Trash2, Undo2, X } from 'lucide-react'
 import { loadTasks, loadTheme, storeValue, TASKS_KEY, THEME_KEY } from './storage'
-import { getProgress, localDate, restoreTasks, selectTasks, type Filter, type Sort, type Task, type TaskInput } from './tasks'
+import { completedTasks, getProgress, localDate, restoreTasks, selectTasks, type Filter, type Sort, type Task, type TaskInput } from './tasks'
 import { TaskDialog } from './TaskDialog'
 import { TaskList } from './TaskList'
 import { TaskCalendar } from './TaskCalendar'
@@ -53,6 +53,7 @@ export function App() {
   const matchingTasks = selectTasks(tasks, query, filter, sort)
   const inCalendar = view === 'calendar'
   const visibleTasks = inCalendar ? matchingTasks.filter((task) => task.dueDate === selectedDate) : matchingTasks
+  const tasksToClear = completedTasks(tasks, inCalendar ? selectedDate : undefined)
   const filterCounts = { all: progress.total, active: progress.active, completed: progress.completed }
 
   function updateTasks(next: Task[]) {
@@ -65,6 +66,10 @@ export function App() {
   function openEditor(task: Task | null) {
     dialogOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setEditor({ task, initialDueDate: task ? task.dueDate : inCalendar ? selectedDate : '' })
+  }
+
+  function addTask() {
+    openEditor(null)
   }
 
   function closeEditor() {
@@ -107,6 +112,11 @@ export function App() {
     requestAnimationFrame(() => undoButton.current?.focus())
   }
 
+  function clearCompleted() {
+    const scope = inCalendar ? 'за выбранный день' : 'по всему списку'
+    deleteTasks(tasksToClear, `Удалено выполненных задач ${scope}: ${tasksToClear.length}.`)
+  }
+
   function closeDeletion(restore: boolean) {
     if (restore && deletion) {
       updateTasks(restoreTasks(tasks, deletion.tasks))
@@ -144,7 +154,7 @@ export function App() {
             <time className="current-date" dateTime={localDate(today)}><CalendarDays size={16} /> <span>{headerDate.format(today)}</span></time>
             <h1>Мои задачи</h1>
           </div>
-          <button ref={addButton} className="primary-button add-button" onClick={() => openEditor(null)}><Plus size={19} /> Новая задача</button>
+          <button ref={addButton} className="primary-button add-button" onClick={addTask}><Plus size={19} /> Новая задача</button>
         </div>
         {(taskError || taskDamage || themeError) && <div className="storage-warning" role="status">
           <CircleAlert size={18} />
@@ -184,15 +194,15 @@ export function App() {
                 </div>
               </div>
             </div>
-            {inCalendar && <TaskCalendar selectedDate={selectedDate} today={localDate(today)} tasks={matchingTasks} onSelect={setSelectedDate} />}
+            {inCalendar && <TaskCalendar selectedDate={selectedDate} today={localDate(today)} tasks={matchingTasks}
+              onSelect={setSelectedDate} onAdd={addTask} />}
             <TaskList tasks={visibleTasks} filter={filter} query={query} today={today} calendar={inCalendar} onToggle={toggleTask}
               onDelete={(id) => deleteTasks(tasks.filter((task) => task.id === id), 'Задача удалена.')}
-              onEdit={openEditor} onAdd={() => openEditor(null)} onClearSearch={clearSearch} />
+              onEdit={openEditor} onAdd={addTask} onClearSearch={clearSearch} />
             <div className="list-footer">
-              <span>Показано {visibleTasks.length} из {progress.total}</span>
-              <button className="clear-completed" disabled={!progress.completed}
-                onClick={() => deleteTasks(tasks.filter((task) => task.completed), `Удалено выполненных задач: ${progress.completed}.`)}>
-                <Trash2 size={15} /> Очистить выполненные
+              <span>{inCalendar ? `Показано за день: ${visibleTasks.length}` : `Показано ${visibleTasks.length} из ${progress.total}`}</span>
+              <button className="clear-completed" disabled={tasksToClear.length === 0} onClick={clearCompleted}>
+                <Trash2 size={15} /> {inCalendar ? 'Очистить выполненные за день' : 'Очистить все выполненные'}
               </button>
             </div>
           </section>

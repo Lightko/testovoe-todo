@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getProgress, isDueDate, localDate, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
+import { completedTasks, getProgress, isDueDate, localDate, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
 import { loadTasks } from '../src/storage.ts'
 import { countDueDates, monthDays, moveDate } from '../src/calendar.ts'
 
@@ -86,4 +86,17 @@ test('навигация по календарю проходит границу
 test('календарь считает задачи по срокам и пропускает задачи без даты', () => {
   const counts = countDueDates([...tasks, { ...tasks[2], id: '4' }])
   assert.deepEqual([...counts], [['2027-01-16', 1], ['2027-01-07', 2]])
+})
+
+test('очистка за день затрагивает только выполненные задачи с выбранным сроком', () => {
+  const withCompleted = [
+    tasks[0],
+    tasks[1],
+    tasks[2],
+    { ...tasks[0], id: '4', completed: true },
+    { ...tasks[2], id: '5', completed: true },
+  ]
+  assert.deepEqual(ids(completedTasks(withCompleted, '2027-01-07')), ['5'])
+  assert.deepEqual(ids(completedTasks(withCompleted, '2027-01-08')), [])
+  assert.deepEqual(ids(completedTasks(withCompleted)), ['2', '4', '5'])
 })

@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { calendarDate, countDueDates, monthDays, moveDate } from './calendar'
 import type { Task } from './tasks'
 
@@ -9,11 +9,12 @@ const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'lon
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full' })
 const arrowSteps: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
-export function TaskCalendar({ selectedDate, today, tasks, onSelect }: {
+export function TaskCalendar({ selectedDate, today, tasks, onSelect, onAdd }: {
   selectedDate: string
   today: string
   tasks: Task[]
   onSelect: (date: string) => void
+  onAdd: () => void
 }) {
   const dates = useRef<HTMLDivElement>(null)
   const date = calendarDate(selectedDate)
@@ -55,7 +56,10 @@ export function TaskCalendar({ selectedDate, today, tasks, onSelect }: {
           </button>
         })}
       </div>
-      <h3 className="calendar-selection">Задачи на {dayFormat.format(date)}</h3>
+      <div className="calendar-selection">
+        <h3>Задачи на {dayFormat.format(date)}</h3>
+        <button type="button" className="secondary-button" onClick={onAdd}><Plus size={16} /> Добавить на дату</button>
+      </div>
     </section>
   )
 }

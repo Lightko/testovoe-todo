@@ -69,6 +69,10 @@ export function getProgress(tasks: Task[]) {
   return { total, completed, active: total - completed, percent: total ? Math.round(completed / total * 100) : 0 }
 }
 
+export function completedTasks(tasks: Task[], dueDate?: string) {
+  return tasks.filter((task) => task.completed && (dueDate === undefined || task.dueDate === dueDate))
+}
+
 export function restoreTasks(tasks: Task[], removed: Task[]) {
   const ids = new Set(tasks.map((task) => task.id))
   return [...tasks, ...removed.filter((task) => !ids.has(task.id))]

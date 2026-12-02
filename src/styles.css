@@ -128,12 +128,16 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
 .calendar-nav .secondary-button { min-height: 36px; padding: 4px 8px; font-size: .875rem; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .calendar-weekdays { margin: 9px 0 4px; text-align: center; color: var(--muted); font-size: .8125rem; }
-.calendar-day { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 2px 6px; min-height: 43px; padding: 3px 1px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.calendar-day { position: relative; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 2px 6px; min-height: 44px; padding: 3px 1px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .calendar-day:hover { background: var(--hover); }
-.calendar-day[aria-current="date"] { border-color: var(--focus); font-weight: 750; }
-.calendar-day[aria-pressed="true"] { border-color: var(--focus); background: var(--soft); color: var(--accent-text); font-weight: 750; }
+.calendar-day[aria-current="date"] { border-color: var(--focus); color: var(--accent-text); font-weight: 750; }
+.calendar-day[aria-current="date"]::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 4px); width: 8px; height: 3px; border-radius: 4px; background: currentColor; }
+.calendar-day[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 750; }
 .day-count { min-width: 16px; padding-inline: 3px; border-radius: 4px; background: var(--soft-count); color: var(--accent-text); font-size: .6875rem; }
-.calendar-selection { margin-top: 13px; padding: 11px 0 6px; border-top: 1px solid var(--border); font-size: .9375rem; }
+.calendar-day[aria-pressed="true"] .day-count { background: var(--on-accent); color: var(--accent); }
+.calendar-selection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 13px; padding: 10px 0 6px; border-top: 1px solid var(--border); }
+.calendar-selection h3 { font-size: .9375rem; }
+.calendar-selection button { min-height: 36px; padding: 5px 9px; font-size: .875rem; }
 .calendar + .empty-state { min-height: 180px; }
 .task-list { list-style: none; padding: 0; margin: 0; }
 .task-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 78px; padding: 11px 16px; transition: background-color 140ms ease; }
@@ -222,6 +226,7 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
   .list-controls { padding: 12px 12px 10px; }
   .list-heading { margin-bottom: 10px; flex-wrap: wrap; }
   .calendar { padding-inline: 12px; }
+  .calendar-selection button, .calendar-nav .icon-button, .calendar-nav .secondary-button { min-height: 44px; }
   .search-box { width: min(100%, 200px); }
   .search-box input { font-size: 1rem; }
   .toolbar { flex-wrap: wrap; gap: 7px; }
@@ -230,16 +235,18 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
   .task-check { width: 29px; }
   .row-actions { gap: 0; }
   .row-actions button { width: 34px; height: 44px; }
-  .list-footer { padding-inline: 12px; }
+  .list-footer { flex-wrap: wrap; padding-inline: 12px; gap: 4px 12px; }
+  .clear-completed { min-height: 44px; margin-inline: -7px 0; text-align: start; }
   .progress-panel { gap: 0 12px; padding: 12px; }
   .progress-details { padding-inline-start: 11px; gap: 5px; }
   .toast { right: 12px; left: 12px; max-width: none; font-size: .875rem; }
 }
+@media (max-width: 420px) {
+  .search-box { width: 100%; }
+}
 @media (max-width: 360px) {
   .page-heading { flex-wrap: wrap; gap: 12px; }
   .list-heading { flex-wrap: wrap; }
-  .search-box { width: 100%; }
-  .list-footer { flex-wrap: wrap; }
   .dialog-fields { grid-template-columns: 1fr; }
   .task-dialog { padding: 15px; }
 }
