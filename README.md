@@ -2,7 +2,8 @@
 
 Адаптивный русскоязычный список задач для тестового задания на позицию Vibe Coder в The Digital.
 
-- [Демо на GitHub Pages](https://lightko.github.io/testovoe-todo/)
+- [Демо на Timeweb](https://testovoelighrko.tw1.ru/)
+- [Зеркало на GitHub Pages](https://lightko.github.io/testovoe-todo/)
 
 При первом открытии показаны четыре демонстрационные задачи. Их можно редактировать и удалять вместе с собственными задачами. Список и тема сохраняются в LocalStorage текущего браузера.
 
