@@ -122,7 +122,7 @@ export function App() {
     <>
       <header className="topbar">
         <div className="shell topbar-inner">
-          <div className="brand"><span className="brand-icon"><ListChecks size={21} /></span>Список дел</div>
+          <div className="brand"><span className="brand-icon"><ListChecks size={21} /></span>По порядку</div>
           <button className="icon-button theme-button" title={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
             aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'} onClick={changeTheme}>
             {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
