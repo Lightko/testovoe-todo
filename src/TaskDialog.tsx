@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { priorities, TITLE_LIMIT, validateTask, type Priority, type Task, type TaskErrors, type TaskInput } from './tasks'
 
-export function TaskDialog({ task, onClose, onSave }: {
+export function TaskDialog({ task, initialDueDate, onClose, onSave }: {
   task: Task | null
+  initialDueDate: string
   onClose: () => void
   onSave: (input: TaskInput) => void
 }) {
@@ -63,7 +64,7 @@ export function TaskDialog({ task, onClose, onSave }: {
           </div>
           <div className="field">
             <label htmlFor="task-due">Срок <span>· по желанию</span></label>
-            <input id="task-due" ref={dateField} type="date" defaultValue={task?.dueDate ?? ''}
+            <input id="task-due" ref={dateField} type="date" defaultValue={initialDueDate}
               min="0001-01-01" max="9999-12-31" aria-invalid={Boolean(errors.dueDate)} aria-describedby={errors.dueDate ? 'date-error' : undefined} />
             {errors.dueDate && <span className="field-error" id="date-error" role="alert">{errors.dueDate}</span>}
           </div>

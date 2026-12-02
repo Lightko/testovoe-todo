@@ -97,7 +97,10 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
 .list-controls { padding: 18px 20px 15px; border-bottom: 1px solid var(--border); }
 .list-heading, .toolbar, .list-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .list-heading { margin-bottom: 16px; }
-.list-heading h2 { font-size: 1.1875rem; letter-spacing: -.025em; }
+.view-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--control); flex: none; }
+.view-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.view-switch button:hover { background: var(--hover); }
+.view-switch button[aria-pressed="true"] { background: var(--soft); color: var(--accent-text); }
 .search-box { position: relative; display: flex; align-items: center; gap: 8px; width: min(100%, 248px); min-height: 38px; color: var(--muted); padding-inline: 10px; border: 1px solid var(--border); background: var(--control); border-radius: 8px; }
 .search-box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .search-box input { width: 100%; min-width: 0; min-height: 36px; padding: 0; outline: none; border: 0; color: var(--text); background: transparent; font-size: .875rem; }
@@ -117,6 +120,21 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
 .sort { flex: none; }
 .sort .sort-icon { inset-inline: 9px auto; }
 .sort select { min-height: 36px; padding-inline-start: 31px; font-size: .875rem; }
+.calendar { padding: 15px 20px 0; }
+.calendar-toolbar, .calendar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.calendar-toolbar { justify-content: space-between; gap: 8px; }
+.calendar-toolbar h2 { font-size: 1.0625rem; }
+.calendar-toolbar h2::first-letter { text-transform: uppercase; }
+.calendar-nav .secondary-button { min-height: 36px; padding: 4px 8px; font-size: .875rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar-weekdays { margin: 9px 0 4px; text-align: center; color: var(--muted); font-size: .8125rem; }
+.calendar-day { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 2px 6px; min-height: 43px; padding: 3px 1px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.calendar-day:hover { background: var(--hover); }
+.calendar-day[aria-current="date"] { border-color: var(--focus); font-weight: 750; }
+.calendar-day[aria-pressed="true"] { border-color: var(--focus); background: var(--soft); color: var(--accent-text); font-weight: 750; }
+.day-count { min-width: 16px; padding-inline: 3px; border-radius: 4px; background: var(--soft-count); color: var(--accent-text); font-size: .6875rem; }
+.calendar-selection { margin-top: 13px; padding: 11px 0 6px; border-top: 1px solid var(--border); font-size: .9375rem; }
+.calendar + .empty-state { min-height: 180px; }
 .task-list { list-style: none; padding: 0; margin: 0; }
 .task-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 78px; padding: 11px 16px; transition: background-color 140ms ease; }
 .task-row + .task-row { border-top: 1px solid var(--border); }
@@ -202,7 +220,8 @@ h1 { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.05
   .add-button { min-height: 44px; padding-inline: 9px; gap: 4px; font-size: .875rem; }
   .add-button svg { width: 16px; }
   .list-controls { padding: 12px 12px 10px; }
-  .list-heading { margin-bottom: 10px; }
+  .list-heading { margin-bottom: 10px; flex-wrap: wrap; }
+  .calendar { padding-inline: 12px; }
   .search-box { width: min(100%, 200px); }
   .search-box input { font-size: 1rem; }
   .toolbar { flex-wrap: wrap; gap: 7px; }

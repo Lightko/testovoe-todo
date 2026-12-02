@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getProgress, isDueDate, localDate, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
 import { loadTasks } from '../src/storage.ts'
+import { countDueDates, monthDays, moveDate } from '../src/calendar.ts'
 
 const input = { title: 'Новая задача', priority: 'normal', dueDate: '' }
 const tasks = [
@@ -65,4 +66,24 @@ test('хранилище отличает первый запуск, пусто�
 test('ошибка доступа к LocalStorage представлена как состояние интерфейса', () => {
   const result = loadTasks(() => { throw new Error('Storage unavailable') })
   assert.deepEqual(result, { tasks: [], damaged: false, unreadable: true })
+})
+
+test('календарь начинается с понедельника и учитывает високосный февраль', () => {
+  const february = monthDays('2024-02-21')
+  assert.equal(february.offset, 3)
+  assert.equal(february.days.length, 29)
+  assert.equal(february.days.at(-1), '2024-02-29')
+  assert.equal(monthDays('2027-02-01').offset, 0)
+})
+
+test('навигация по календарю проходит границу месяца и года', () => {
+  assert.equal(moveDate('2024-02-28', 1, 'day'), '2024-02-29')
+  assert.equal(moveDate('2026-12-31', 1, 'day'), '2027-01-01')
+  assert.equal(moveDate('2026-12-31', 1, 'month'), '2027-01-01')
+  assert.equal(moveDate('0001-01-01', -1, 'day'), '0001-01-01')
+})
+
+test('календарь считает задачи по срокам и пропускает задачи без даты', () => {
+  const counts = countDueDates([...tasks, { ...tasks[2], id: '4' }])
+  assert.deepEqual([...counts], [['2027-01-16', 1], ['2027-01-07', 2]])
 })

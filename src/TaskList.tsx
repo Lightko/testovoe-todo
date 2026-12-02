@@ -9,11 +9,12 @@ const emptyStates = {
   completed: ['Выполненных задач нет', 'Отметьте задачу выполненной, и она появится здесь.'],
 }
 
-export function TaskList({ tasks, filter, query, today, onToggle, onDelete, onEdit, onAdd, onClearSearch }: {
+export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDelete, onEdit, onAdd, onClearSearch }: {
   tasks: Task[]
   filter: Filter
   query: string
   today: Date
+  calendar: boolean
   onToggle: (id: string) => void
   onDelete: (id: string) => void
   onEdit: (task: Task) => void
@@ -27,7 +28,9 @@ export function TaskList({ tasks, filter, query, today, onToggle, onDelete, onEd
   const searching = Boolean(query.trim())
   const [heading, detail] = searching
     ? ['Совпадений нет', 'Измените запрос или выберите другой фильтр.']
-    : emptyStates[filter]
+    : calendar && filter === 'all'
+      ? ['На эту дату задач нет', 'Выберите другой день или добавьте задачу на эту дату.']
+      : emptyStates[filter]
   const EmptyIcon = searching ? Search : filter === 'completed' ? CircleCheck : ListTodo
 
   if (!tasks.length) {

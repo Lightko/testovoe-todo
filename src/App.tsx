@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownWideNarrow, CalendarDays, ChevronDown, CircleAlert, ListChecks, Moon, Plus, Search, Sun, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowDownWideNarrow, CalendarDays, ChevronDown, CircleAlert, ListChecks, ListTodo, Moon, Plus, Search, Sun, Trash2, Undo2, X } from 'lucide-react'
 import { loadTasks, loadTheme, storeValue, TASKS_KEY, THEME_KEY } from './storage'
 import { getProgress, localDate, restoreTasks, selectTasks, type Filter, type Sort, type Task, type TaskInput } from './tasks'
 import { TaskDialog } from './TaskDialog'
 import { TaskList } from './TaskList'
+import { TaskCalendar } from './TaskCalendar'
 
 const filters: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Все' },
@@ -28,9 +29,11 @@ export function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('newest')
   const [query, setQuery] = useState('')
-  const [editor, setEditor] = useState<{ task: Task | null } | null>(null)
+  const [editor, setEditor] = useState<{ task: Task | null; initialDueDate: string } | null>(null)
   const [deletion, setDeletion] = useState<{ tasks: Task[]; message: string } | null>(null)
   const [today, setToday] = useState(() => new Date())
+  const [view, setView] = useState<'list' | 'calendar'>('list')
+  const [selectedDate, setSelectedDate] = useState(() => localDate(new Date()))
   const [announcement, setAnnouncement] = useState('')
   const addButton = useRef<HTMLButtonElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -47,7 +50,9 @@ export function App() {
   }, [])
 
   const progress = getProgress(tasks)
-  const visibleTasks = selectTasks(tasks, query, filter, sort)
+  const matchingTasks = selectTasks(tasks, query, filter, sort)
+  const inCalendar = view === 'calendar'
+  const visibleTasks = inCalendar ? matchingTasks.filter((task) => task.dueDate === selectedDate) : matchingTasks
   const filterCounts = { all: progress.total, active: progress.active, completed: progress.completed }
 
   function updateTasks(next: Task[]) {
@@ -59,7 +64,7 @@ export function App() {
 
   function openEditor(task: Task | null) {
     dialogOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setEditor({ task })
+    setEditor({ task, initialDueDate: task ? task.dueDate : inCalendar ? selectedDate : '' })
   }
 
   function closeEditor() {
@@ -72,6 +77,10 @@ export function App() {
   }
 
   function saveTask(input: TaskInput) {
+    if (inCalendar) {
+      if (input.dueDate) setSelectedDate(input.dueDate)
+      else setView('list')
+    }
     if (editor?.task) {
       const id = editor.task.id
       updateTasks(tasks.map((task) => task.id === id ? { ...task, ...input } : task))
@@ -122,7 +131,7 @@ export function App() {
     <>
       <header className="topbar">
         <div className="shell topbar-inner">
-          <div className="brand"><span className="brand-icon"><ListChecks size={21} /></span>По порядку</div>
+          <div className="brand"><span className="brand-icon"><ListChecks size={21} /></span><span lang="en">To-Do Calendar</span></div>
           <button className="icon-button theme-button" title={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
             aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'} onClick={changeTheme}>
             {theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}
@@ -149,7 +158,10 @@ export function App() {
           <section className="list-panel" aria-label="Список задач">
             <div className="list-controls">
               <div className="list-heading">
-                <h2>Задачи</h2>
+                <div className="view-switch" role="group" aria-label="Вид задач">
+                  <button type="button" aria-pressed={!inCalendar} onClick={() => setView('list')}><ListTodo size={16} /> Список</button>
+                  <button type="button" aria-pressed={inCalendar} onClick={() => setView('calendar')}><CalendarDays size={16} /> Календарь</button>
+                </div>
                 <div className="search-box">
                   <Search size={17} />
                   <input ref={searchInput} type="search" aria-label="Поиск задач" placeholder="Поиск задач" value={query}
@@ -172,7 +184,8 @@ export function App() {
                 </div>
               </div>
             </div>
-            <TaskList tasks={visibleTasks} filter={filter} query={query} today={today} onToggle={toggleTask}
+            {inCalendar && <TaskCalendar selectedDate={selectedDate} today={localDate(today)} tasks={matchingTasks} onSelect={setSelectedDate} />}
+            <TaskList tasks={visibleTasks} filter={filter} query={query} today={today} calendar={inCalendar} onToggle={toggleTask}
               onDelete={(id) => deleteTasks(tasks.filter((task) => task.id === id), 'Задача удалена.')}
               onEdit={openEditor} onAdd={() => openEditor(null)} onClearSearch={clearSearch} />
             <div className="list-footer">
@@ -201,7 +214,7 @@ export function App() {
         <button ref={undoButton} className="undo-button" onClick={() => closeDeletion(true)}><Undo2 size={17} /> Отменить</button>
         <button className="icon-button" aria-label="Закрыть уведомление" onClick={() => closeDeletion(false)}><X size={18} /></button>
       </div>}
-      {editor && <TaskDialog task={editor.task} onClose={closeEditor} onSave={saveTask} />}
+      {editor && <TaskDialog task={editor.task} initialDueDate={editor.initialDueDate} onClose={closeEditor} onSave={saveTask} />}
     </>
   )
 }
