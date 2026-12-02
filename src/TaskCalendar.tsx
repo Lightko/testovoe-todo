@@ -1,12 +1,13 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { calendarDate, countDueDates, monthDays, moveDate } from './calendar'
+import { countDueDates, monthDays } from './calendar'
+import { civilDate, civilFormat, moveDate } from './dates'
 import type { Task } from './tasks'
 
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' })
-const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full' })
+const monthFormat = civilFormat({ month: 'long', year: 'numeric' })
+const dayFormat = civilFormat({ day: 'numeric', month: 'long' })
+const dateFormat = civilFormat({ dateStyle: 'full' })
 const arrowSteps: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
 export function TaskCalendar({ selectedDate, today, tasks, onSelect, onAdd }: {
@@ -17,7 +18,7 @@ export function TaskCalendar({ selectedDate, today, tasks, onSelect, onAdd }: {
   onAdd: () => void
 }) {
   const dates = useRef<HTMLDivElement>(null)
-  const date = calendarDate(selectedDate)
+  const date = civilDate(selectedDate)
   const { days, offset } = monthDays(selectedDate)
   const counts = countDueDates(tasks)
 
@@ -49,10 +50,10 @@ export function TaskCalendar({ selectedDate, today, tasks, onSelect, onAdd }: {
           return <button key={day} type="button" className="calendar-day"
             style={index === 0 ? { gridColumnStart: offset + 1 } : undefined}
             data-date={day} aria-current={day === today ? 'date' : undefined} aria-pressed={day === selectedDate}
-            aria-label={`${dateFormat.format(calendarDate(day))}, задач: ${count}`} tabIndex={day === selectedDate ? 0 : -1}
+            aria-label={`${dateFormat.format(civilDate(day))}, задач: ${count}`} tabIndex={day === selectedDate ? 0 : -1}
             onClick={() => onSelect(day)}>
-            <span>{index + 1}</span>
-            {count > 0 && <span className="day-count" aria-hidden="true">{count}</span>}
+            <span className="day-number">{index + 1}</span>
+            {count > 0 && <span className="day-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
           </button>
         })}
       </div>

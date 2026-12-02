@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { completedTasks, getProgress, isDueDate, localDate, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
+import { execFileSync } from 'node:child_process'
+import { completedTasks, getProgress, getTaskView, restoreTasks, selectTasks, TITLE_LIMIT, validateTask } from '../src/tasks.ts'
+import { civilDate, civilFormat, isDueDate, localDate, moveDate } from '../src/dates.ts'
 import { loadTasks } from '../src/storage.ts'
-import { countDueDates, monthDays, moveDate } from '../src/calendar.ts'
+import { countDueDates, monthDays } from '../src/calendar.ts'
 
 const input = { title: 'Новая задача', priority: 'normal', dueDate: '' }
 const tasks = [
@@ -32,6 +34,24 @@ test('фильтр и поиск работают совместно и без �
   assert.deepEqual(ids(selectTasks(tasks, ' КУПИТЬ ', 'active', 'newest')), ['3', '1'])
   assert.deepEqual(ids(selectTasks(tasks, 'КУПИТЬ', 'completed', 'newest')), [])
   assert.deepEqual(ids(selectTasks(tasks, '', 'completed', 'oldest')), ['2'])
+})
+
+test('выбранная дата и поиск ограничивают счётчики статусов, метки календаря учитывают фильтр', () => {
+  const completed = { ...tasks[2], id: '4', completed: true }
+  const otherDay = { ...tasks[2], id: '5', dueDate: '2027-01-09' }
+  const unrelated = { ...tasks[2], id: '6', title: 'Прочитать письма' }
+  const all = [...tasks, completed, otherDay, unrelated]
+  const selectedDate = '2027-01-07'
+
+  const active = getTaskView(all, 'купить', 'active', 'newest', selectedDate)
+  assert.deepEqual(active.filterCounts, { all: 2, active: 1, completed: 1 })
+  assert.deepEqual(ids(active.visibleTasks), ['3'])
+  assert.deepEqual(countDueDates(active.matchingTasks), new Map([[selectedDate, 1], ['2027-01-09', 1]]))
+  const done = getTaskView(all, 'купить', 'completed', 'newest', selectedDate)
+  assert.deepEqual(done.filterCounts, active.filterCounts)
+  assert.deepEqual(ids(done.visibleTasks), ['4'])
+  assert.deepEqual(countDueDates(done.matchingTasks), new Map([[selectedDate, 1]]))
+  assert.deepEqual(getTaskView(all, 'купить', 'all', 'newest').filterCounts, { all: 4, active: 3, completed: 1 })
 })
 
 test('все сортировки сохраняют исходный список, задачи без срока идут в конце', () => {
@@ -81,6 +101,27 @@ test('навигация по календарю проходит границу
   assert.equal(moveDate('2026-12-31', 1, 'day'), '2027-01-01')
   assert.equal(moveDate('2026-12-31', 1, 'month'), '2027-01-01')
   assert.equal(moveDate('0001-01-01', -1, 'day'), '0001-01-01')
+})
+
+test('даты задач не смещаются в крайних часовых поясах, текущий день остаётся локальным', () => {
+  const dates = JSON.stringify(new URL('../src/dates.ts', import.meta.url).href)
+  const calendar = JSON.stringify(new URL('../src/calendar.ts', import.meta.url).href)
+  const run = `
+    import { civilDate, civilFormat, localDate, moveDate } from ${dates};
+    import { monthDays } from ${calendar};
+    const now = localDate(new Date('2027-01-01T11:30:00Z'));
+    const format = civilFormat({ year: 'numeric', month: '2-digit', day: '2-digit' });
+    const next = moveDate('2011-12-29', 1, 'day');
+    console.log(JSON.stringify([now, format.format(civilDate('2011-12-30')), next, monthDays(next).days.length]));
+  `
+  for (const [zone, current] of [['Pacific/Kiritimati', '2027-01-02'], ['Etc/GMT+12', '2026-12-31'], ['Pacific/Apia', '2027-01-02']]) {
+    const result = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', run], {
+      env: { ...process.env, TZ: zone },
+      encoding: 'utf8',
+    })
+    assert.deepEqual(JSON.parse(result), [current, '30.12.2011', '2011-12-30', 31], zone)
+  }
+  assert.equal(civilFormat({ day: 'numeric' }).format(civilDate('2027-01-01')), '1')
 })
 
 test('календарь считает задачи по срокам и пропускает задачи без даты', () => {

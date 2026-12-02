@@ -1,36 +1,39 @@
 import { CalendarDays, Check, CircleCheck, ListTodo, Pencil, Search, Trash2 } from 'lucide-react'
-import { localDate, priorities, type Filter, type Task } from './tasks'
+import { civilDate, civilFormat, moveDate } from './dates'
+import { priorities, type Filter, type Task } from './tasks'
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
-const fullDateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' })
+const dateFormat = civilFormat({ day: 'numeric', month: 'short' })
+const fullDateFormat = civilFormat({ dateStyle: 'long' })
 const emptyStates = {
   all: ['Задач пока нет', 'Добавьте задачу, чтобы начать планировать.'],
   active: ['Активных задач нет', 'Здесь появятся задачи, которые ещё предстоит выполнить.'],
   completed: ['Выполненных задач нет', 'Отметьте задачу выполненной, и она появится здесь.'],
 }
+const calendarEmptyStates = {
+  all: ['На выбранную дату задач нет', 'Выберите другой день или добавьте задачу на эту дату.'],
+  active: ['На выбранную дату нет активных задач', 'Чтобы увидеть все задачи за день, выберите фильтр «Все».'],
+  completed: ['На выбранную дату нет выполненных задач', 'Отметьте любую задачу за этот день выполненной.'],
+}
 
-export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDelete, onEdit, onAdd, onClearSearch }: {
+export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDelete, onEdit, onClearSearch }: {
   tasks: Task[]
   filter: Filter
   query: string
-  today: Date
+  today: string
   calendar: boolean
   onToggle: (id: string) => void
   onDelete: (id: string) => void
   onEdit: (task: Task) => void
-  onAdd: () => void
   onClearSearch: () => void
 }) {
-  const date = localDate(today)
-  const nextDay = new Date(today)
-  nextDay.setDate(today.getDate() + 1)
-  const tomorrow = localDate(nextDay)
+  const tomorrow = moveDate(today, 1, 'day')
   const searching = Boolean(query.trim())
+  const searchEmpty = calendar
+    ? ['На выбранную дату нет совпадений', 'Измените запрос, фильтр или дату.']
+    : ['Совпадений нет', 'Измените запрос или выберите другой фильтр.']
   const [heading, detail] = searching
-    ? ['Совпадений нет', 'Измените запрос или выберите другой фильтр.']
-    : calendar && filter === 'all'
-      ? ['На эту дату задач нет', 'Задачи без срока доступны в режиме «Список».']
-      : emptyStates[filter]
+    ? searchEmpty
+    : (calendar ? calendarEmptyStates : emptyStates)[filter]
   const EmptyIcon = searching ? Search : filter === 'completed' ? CircleCheck : ListTodo
 
   if (!tasks.length) {
@@ -40,7 +43,6 @@ export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDe
         <h3>{heading}</h3>
         <p>{detail}</p>
         {searching && <button className="secondary-button" onClick={onClearSearch}>Очистить поиск</button>}
-        {!searching && !calendar && filter === 'all' && <button className="secondary-button" onClick={onAdd}>Добавить задачу</button>}
       </div>
     )
   }
@@ -48,9 +50,9 @@ export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDe
   return (
     <ul className="task-list" aria-label="Задачи">
       {tasks.map((task) => {
-        const localDue = new Date(`${task.dueDate}T12:00:00`)
-        const dueLabel = task.dueDate === date ? 'Сегодня' : task.dueDate === tomorrow ? 'Завтра' : task.dueDate && dateFormat.format(localDue)
-        const overdue = Boolean(task.dueDate && task.dueDate < date && !task.completed)
+        const due = task.dueDate ? civilDate(task.dueDate) : null
+        const dueLabel = task.dueDate === today ? 'Сегодня' : task.dueDate === tomorrow ? 'Завтра' : due && dateFormat.format(due)
+        const overdue = Boolean(task.dueDate && task.dueDate < today && !task.completed)
         return (
           <li key={task.id} className={`task-row${task.completed ? ' is-completed' : ''}`}>
             <label className="task-check">
@@ -61,7 +63,7 @@ export function TaskList({ tasks, filter, query, today, calendar, onToggle, onDe
               <span className="task-title">{task.title}</span>
               <div className="task-meta">
                 <span className={`priority priority-${task.priority}`}><i aria-hidden="true" />{priorities[task.priority]}</span>
-                {task.dueDate ? <time dateTime={task.dueDate} title={fullDateFormat.format(localDue)} className={overdue ? 'overdue' : undefined}>
+                {due ? <time dateTime={task.dueDate} title={fullDateFormat.format(due)} className={overdue ? 'overdue' : undefined}>
                   <CalendarDays size={14} />{overdue ? `Просрочено · ${dueLabel}` : dueLabel}
                 </time> : <span>Без срока</span>}
               </div>
